@@ -1,0 +1,10 @@
+plt.bar(range(len(test_accuracies)), test_accuracies, color=['red', 'green', 'blue', 'orange'])
+plt.xticks(range(len(test_accuracies)), [f'k={k}' for k in k_values])
+plt.ylabel('测试集准确率')
+plt.title('不同k值在测试集上的表现')
+plt.grid(True, alpha=0.3)
+
+# 在柱状图上添加数值标签
+for i, v in enumerate(test_accuracies):
+    plt.text(i, v + 0.01, f'{v:.4f}', ha='center', va='bottom')
+
