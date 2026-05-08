@@ -91,6 +91,7 @@ void MyTcpSocket::recvMsg()
                     strcpy(respdu->caData, REGIST_OK);
                     QDir dir;
                     qDebug()<<"create dir: "<<dir.mkdir(QString("./%1").arg(caName));
+                    //用户注册时，为其在文件夹内创建一个目录
                 }
                 else
                 {

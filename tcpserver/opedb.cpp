@@ -20,22 +20,68 @@ OpeDB &OpeDB::getInstance()
 void OpeDB::init()//数据库初始化
 {
     m_db.setHostName("localhost");
-    m_db.setDatabaseName("C:\\Users\\21034\\Desktop\\project\\tcpserver\\cloud.db");
+    QString dbPath = QCoreApplication::applicationDirPath() + "/cloud.db";
+    //m_db.setDatabaseName("C:/Users/21034/Desktop/project/MyNetdisk/tcpserver/cloud.db");绝对寻址
+    QDir dir(QCoreApplication::applicationDirPath());
+
+    if (QFile::exists(dbPath)) {
+        qDebug() << "cloud.db 已存在，路径：" << dbPath;
+    }
+    else{
+        QStringList arguments;
+        arguments << dbPath << ".quit";
+        int exitCode = QProcess::execute("sqlite3",arguments);
+        if (exitCode != 0) {
+            qDebug() << "执行命令失败，退出码：" << exitCode;
+        }
+    }
+
+    m_db.setDatabaseName(dbPath);//相对寻址
     if(m_db.open())
     {
         QSqlQuery query;
-        query.exec("select * from userInfo");
-        while(query.next())
+        // 检查用户表是否存在
+        QString checkTableQuery = "SELECT name FROM sqlite_master WHERE type='table' AND name='userInfo'";
+        if (!query.exec(checkTableQuery))
         {
-            QString data =QString("%1,%2,%3").arg(query.value(0).toString()).arg(query.value(1).toString()).arg(query.value(2).toString());
-            qDebug() << data;
+            QMessageBox::critical(NULL, "错误", "查询用户表失败");
+        }
+        if (!query.next())
+        {// 表不存在，执行建表语句
+            QString createTableQuery = R"(
+                create table userInfo (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    name varchar(32),
+                    pwd varchar(32),
+                    online integer
+                    ))";
+            if (!query.exec(createTableQuery)) {
+                QMessageBox::critical(NULL, "错误", "创建用户表失败");
+            }
+        }
+        checkTableQuery = "SELECT name FROM sqlite_master WHERE type='table' AND name='friend'";
+        if (!query.exec(checkTableQuery))
+        {
+            QMessageBox::critical(NULL, "错误", "查询好友表失败");
+        }
+        if (!query.next())
+        {// 表不存在，执行建表语句
+            QString createTableQuery = R"(
+            create table friend (
+                id INTEGER NOT NULL,
+                friendId INTEGER NOT NULL,
+                primary key(id,friendId)
+            ))";
+            if (!query.exec(createTableQuery)) {
+                QMessageBox::critical(NULL, "错误", "创建好友表失败");
+            }
         }
     }
     else
     {
         QMessageBox::critical(NULL,"打开数据库","打开数据库失败");
-
     }
+
 }
 
 OpeDB::~OpeDB()
@@ -50,7 +96,7 @@ bool OpeDB::handleRegist(const char *name, const char *pwd)
     {
         return false;
     }
-    QString data =QString("insert into userinfo(name,pwd) values(\'%1\',\'%2\')").arg(name).arg(pwd);
+    QString data =QString("insert into userInfo(name,pwd,online) values(\'%1\',\'%2\',0)").arg(name).arg(pwd);
     QSqlQuery query;
     return query.exec(data);
 }

@@ -4,7 +4,10 @@
 #include <QObject>
 #include <QSqlDatabase>
 #include <QSqlQuery>
+#include <QDir>
+#include <QProcess>
 #include <QStringList>
+#include <QCoreApplication>
 
 class OpeDB : public QObject
 {
